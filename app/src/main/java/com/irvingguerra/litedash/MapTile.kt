@@ -519,7 +519,7 @@ private fun LiveMap(
         val showStatus = tall && !narrow
         val bigSign = maxHeight >= BIG_SIGN_HEIGHT
         Column(
-            Modifier.align(Alignment.BottomStart).padding(start = 8.dp, end = 8.dp, bottom = if (narrow) 44.dp else 8.dp).widthIn(max = if (narrow) maxWidth else maxWidth * 0.55f),
+            Modifier.align(Alignment.BottomStart).padding(start = 8.dp, end = 8.dp, bottom = if (narrow) 44.dp else 28.dp).widthIn(max = if (narrow) maxWidth else maxWidth * 0.55f),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             // En 3D, también si lo pellizcaste (se soltó de ti) aunque el centro no se haya movido.
