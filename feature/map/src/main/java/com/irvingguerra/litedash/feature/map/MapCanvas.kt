@@ -1130,14 +1130,14 @@ private fun Attribution(text: String, modifier: Modifier) {
     val uri = LocalUriHandler.current
     Label(
         text,
-        Typography.small.copy(fontSize = 11.sp),
+        Typography.small.copy(fontSize = 9.sp),
         c.text,
         // En mapas chicos baja a otra línea: las licencias piden que se lea completo (sin "…").
         maxLines = 2,
         modifier = modifier
             .padding(2.dp)
             .clip(RoundedCornerShape(Radius.small))
-            .background(c.surface.copy(alpha = 0.75f))
+            .background(c.surface.copy(alpha = 0.5f))
             .clickable {
                 // Sin navegador en la pantalla no hay dónde abrirla: el crédito igual se lee.
                 try {
