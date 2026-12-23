@@ -24,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableFloatStateOf
@@ -52,10 +51,8 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.irvingguerra.litedash.core.ui.Label
@@ -845,7 +842,7 @@ fun MapCanvas(
             flow.floatValue = ((now - start) / 1e6 % FLOW_CYCLE_MS / FLOW_CYCLE_MS).toFloat()
         }
     }
-    // Dónde vas tú en px (lo escribe el dibujo; lo leen la pastilla de abajo y los créditos).
+    // Dónde vas tú en px (lo escribe el dibujo; lo lee la pastilla de abajo).
     val youAt = remember { mutableStateOf<Offset?>(null) }
     // Un toque: lo que diga [onTap] (en el widget, verlo en grande o abrir tu app de mapas).
     val tap = if (onTap != null) Modifier.clickable(onClick = onTap) else Modifier
@@ -940,34 +937,8 @@ fun MapCanvas(
             },
         ) { underArrow() }
         val credits = if (short) store.source.attributionShort else store.source.attribution
-        val boxW = constraints.maxWidth.toFloat()
-        val boxH = constraints.maxHeight.toFloat()
-        if (focus == null) Attribution(credits, Modifier.align(Alignment.BottomEnd).onSizeChanged { creditsHeight = it.height })
-        else Box(Modifier.offset(maxWidth * focus.left, maxHeight * focus.top).size(maxWidth * focus.width, maxHeight * focus.height)) {
-            // Abajo a la izquierda del hueco (abajo al centro van los puntitos de las páginas); si ahí los pisaría tu auto
-            // o la flecha, arriba a la izquierda.
-            var creditsSize by remember { mutableStateOf(IntSize.Zero) }
-            val holeW = boxW * focus.width
-            val holeH = boxH * focus.height
-            val you = youExtent(youMarker, holeW, holeH, LocalDensity.current.density)
-            // Dónde vas tú dentro del hueco (inclinado va más abajo), en pasos de 5 %: no recompone en cada paso de la inclinación.
-            val anchor by remember(focus, boxH) {
-                derivedStateOf {
-                    youAt.value?.let { ((it.y / boxH - focus.top) / focus.height * 20f).roundToInt() / 20f } ?: ANCHOR_FLAT
-                }
-            }
-            val top = creditsCollide(
-                holeW, holeH, creditsSize.width.toFloat(), creditsSize.height.toFloat(),
-                you.halfWidth, you.below, anchor,
-            )
-            Attribution(
-                credits,
-                Modifier.align(if (top) Alignment.TopStart else Alignment.BottomStart).onSizeChanged {
-                    creditsSize = it
-                    creditsHeight = if (top) 0 else it.height
-                },
-            )
-        }
+        // El crédito siempre abajo a la izquierda de la pantalla, a pesar del hueco y de lo que haya encima.
+        Attribution(credits, Modifier.align(Alignment.BottomStart).onSizeChanged { creditsHeight = it.height })
     }
 }
 
@@ -983,19 +954,6 @@ internal fun youExtent(marker: ImageBitmap?, holeW: Float, holeH: Float, density
     val w = markerWidthDp(minOf(holeW, holeH) / density) * density
     val h = w * marker.height / marker.width
     return YouExtent(w * 0.55f, h * MARKER_BELOW, h * MARKER_ABOVE)
-}
-
-/**
- * ¿Los créditos ([creditsW] × [creditsH] px, abajo a la izquierda de un hueco de [holeW] × [holeH]) quedan debajo de
- * tu auto o la flecha? Va al centro a lo ancho y a [anchor] del alto; ocupa [halfWidth] a cada lado y [below] hacia abajo.
- */
-internal fun creditsCollide(
-    holeW: Float, holeH: Float, creditsW: Float, creditsH: Float, halfWidth: Float, below: Float, anchor: Float,
-): Boolean {
-    if (creditsW <= 0f || creditsH <= 0f) return false
-    val x = holeW / 2
-    val y = holeH * anchor
-    return x - halfWidth < creditsW && y + below > holeH - creditsH
 }
 
 /** Lo que baja tu auto desde tu posición, en fracción de su alto (la sombra llega a 0.22 + 0.36). */
@@ -1177,7 +1135,7 @@ private fun Attribution(text: String, modifier: Modifier) {
         // En mapas chicos baja a otra línea: las licencias piden que se lea completo (sin "…").
         maxLines = 2,
         modifier = modifier
-            .padding(6.dp)
+            .padding(2.dp)
             .clip(RoundedCornerShape(Radius.small))
             .background(c.surface.copy(alpha = 0.75f))
             .clickable {
