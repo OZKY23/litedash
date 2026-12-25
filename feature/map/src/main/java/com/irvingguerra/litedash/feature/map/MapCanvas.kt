@@ -199,7 +199,7 @@ private const val CREEP_KMH = 4f
 fun tilePx(density: Float) = TILE * density.coerceIn(1f, 2f)
 
 /** Abajo de este ancho los créditos van en su versión corta. */
-val SHORT_ATTRIBUTION = 320.dp
+private val SHORT_ATTRIBUTION = 320.dp
 
 /** Los créditos llevan aquí (lo pide la licencia de los datos de OpenStreetMap). */
 private const val ATTRIBUTION_URL = "https://www.openstreetmap.org/copyright"
@@ -564,8 +564,8 @@ fun MapCanvas(
     /** Navegando, la siguiente vuelta está cerca: se acerca un poco y se aplana algo. */
     turnAhead: Boolean = false,
     /**
-     * Dónde vas tú y los créditos, en fracciones del mapa (null = todo el mapa): de fondo del inicio, el hueco que dejan
-     * los widgets. Sin gestos ([interactive] = false) el mapa solo se ve.
+     * Dónde vas tú, en fracciones del mapa (null = todo el mapa): de fondo del inicio, el hueco que dejan los widgets.
+     * Sin gestos ([interactive] = false) el mapa solo se ve.
      */
     focus: Rect? = null,
     interactive: Boolean = true,
@@ -591,8 +591,8 @@ fun MapCanvas(
     roadMarks: RoadMarkSource? = null,
     /** De dónde salen las calles que vas a cruzar (con «Calles que cruzan» prendido en [look]); null = ninguna. */
     crossStreets: CrossStreetSource? = null,
-    /** Dibujar el crédito en su esquina; false cuando quien lo contiene ya lo pone aparte (la guía, en el hueco de la llegada). */
-    credits: Boolean = true,
+    /** El crédito va abajo al centro, en el hueco de la llegada (la guía); false = abajo a la izquierda. */
+    creditsAtBottomCenter: Boolean = false,
 ) {
     // La ruta en coordenadas del mundo (zoom 0), una vez: cada cuadro solo la multiplica por su zoom.
     val routeWorld = remember(route) {
@@ -938,18 +938,12 @@ fun MapCanvas(
                 }
             },
         ) { underArrow() }
-        // El crédito siempre abajo a la izquierda de la pantalla, a pesar del hueco y de lo que haya encima.
-        if (credits) {
-            val text = if (short) store.source.attributionShort else store.source.attribution
-            Attribution(text, Modifier.align(Alignment.BottomStart).onSizeChanged { creditsHeight = it.height })
-        }
+        val credits = if (short) store.source.attributionShort else store.source.attribution
+        // El crédito va en su propia capa, aparte del mapa y de las tarjetas: abajo al centro en el hueco de la llegada
+        // o abajo a la izquierda, siempre fijo y sin moverse con el hueco ni con lo que haya encima.
+        if (creditsAtBottomCenter) Attribution(credits, Modifier.align(Alignment.BottomCenter))
+        else Attribution(credits, Modifier.align(Alignment.BottomStart).onSizeChanged { creditsHeight = it.height })
     }
-}
-
-/** Los créditos del mapa en su pastilla (lo piden sus licencias); tocarlos abre su página. [short] = versión corta. */
-@Composable
-fun MapAttribution(short: Boolean, modifier: Modifier = Modifier) {
-    Attribution(if (short) MAP_ATTRIBUTION_SHORT else MAP_ATTRIBUTION, modifier)
 }
 
 /**
@@ -1133,21 +1127,21 @@ private suspend fun PointerInputScope.detectMapGestures(onPan: (Offset, Offset) 
     }
 }
 
-/** Los créditos en la esquina (lo piden sus licencias); tocarlos abre su página. */
+/** Los créditos del mapa (lo piden sus licencias); tocarlos abre su página. */
 @Composable
 private fun Attribution(text: String, modifier: Modifier) {
     val c = LocalColors.current
     val uri = LocalUriHandler.current
     Label(
         text,
-        Typography.small.copy(fontSize = 9.sp),
+        Typography.small.copy(fontSize = 8.sp, lineHeight = 9.sp),
         c.text,
         // En mapas chicos baja a otra línea: las licencias piden que se lea completo (sin "…").
         maxLines = 2,
         modifier = modifier
             .padding(2.dp)
             .clip(RoundedCornerShape(Radius.small))
-            .background(c.surface.copy(alpha = 0.5f))
+            .background(c.surface.copy(alpha = 0.25f))
             .clickable {
                 // Sin navegador en la pantalla no hay dónde abrirla: el crédito igual se lee.
                 try {
@@ -1155,6 +1149,6 @@ private fun Attribution(text: String, modifier: Modifier) {
                 } catch (_: ActivityNotFoundException) {
                 }
             }
-            .padding(horizontal = 6.dp, vertical = 2.dp),
+            .padding(horizontal = 4.dp),
     )
 }

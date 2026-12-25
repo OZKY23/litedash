@@ -13,10 +13,6 @@ import java.util.zip.GZIPInputStream
 import org.json.JSONObject
 import kotlin.math.pow
 
-/** Los créditos que se dibujan en la esquina del mapa (lo piden sus licencias) y su versión corta para vistas angostas. */
-const val MAP_ATTRIBUTION = "OpenFreeMap © OpenMapTiles © OpenStreetMap"
-const val MAP_ATTRIBUTION_SHORT = "© OpenMapTiles © OpenStreetMap"
-
 /** De dónde salen las teselas del mapa y cómo se vuelven imagen. */
 interface TileSource {
     /** Carpeta de su caché en `filesDir`. */
@@ -94,8 +90,8 @@ class VectorTiles(
 ) : TileSource {
     private val app = context.applicationContext
     override val folder = "map_vector"
-    override val attribution = MAP_ATTRIBUTION
-    override val attributionShort = MAP_ATTRIBUTION_SHORT
+    override val attribution = "OpenFreeMap © OpenMapTiles © OpenStreetMap"
+    override val attributionShort = "© OpenMapTiles © OpenStreetMap"
     override val sky = palette.land
     override val label = palette.label
     override val halo = palette.halo

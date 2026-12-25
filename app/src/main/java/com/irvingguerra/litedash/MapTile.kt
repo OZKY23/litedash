@@ -459,7 +459,7 @@ private val COMPACT_HEIGHT = 120.dp
 /** Más bajo, Casa y Trabajo se encimarían con la vuelta: se quedan solo en el modo de una fila. */
 private val PLACES_HEIGHT = 170.dp
 
-/** Lo que ocupan los créditos de OpenStreetMap abajo a la derecha (obligatorios: nada los tapa). */
+/** Lo que ocupan los créditos de OpenStreetMap (obligatorios: nada los tapa); en mapas angostos van en dos renglones. */
 private val ATTRIBUTION_CLEARANCE = 56.dp
 
 /** Desde este alto el mapa lleva el letrero del límite grande. */
@@ -511,7 +511,7 @@ private fun LiveMap(
         )
         // Con la tarjeta de un lugar abajo a la izquierda, lo de aquí estorba (al cerrarla vuelve a ti).
         if (!overlay) return@BoxWithConstraints
-        // Abajo a la izquierda (a la derecha van los créditos): centrar si lo moviste, la calle y si es en línea o bajado.
+        // Abajo a la izquierda, arriba de los créditos: centrar si lo moviste, la calle y si es en línea o bajado.
         val offline = MapPacks.get(context).covers(position.latitude, position.longitude) || OfflineMaps.get(context).covers(position.latitude, position.longitude)
         // Angosto, los créditos ocupan dos renglones a lo ancho: lo de la izquierda va arriba de ellos y sin el estado.
         val narrow = maxWidth < NARROW_MAP
