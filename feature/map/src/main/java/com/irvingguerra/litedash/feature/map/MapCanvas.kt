@@ -199,7 +199,7 @@ private const val CREEP_KMH = 4f
 fun tilePx(density: Float) = TILE * density.coerceIn(1f, 2f)
 
 /** Abajo de este ancho los créditos van en su versión corta. */
-private val SHORT_ATTRIBUTION = 320.dp
+val SHORT_ATTRIBUTION = 320.dp
 
 /** Los créditos llevan aquí (lo pide la licencia de los datos de OpenStreetMap). */
 private const val ATTRIBUTION_URL = "https://www.openstreetmap.org/copyright"
@@ -591,6 +591,8 @@ fun MapCanvas(
     roadMarks: RoadMarkSource? = null,
     /** De dónde salen las calles que vas a cruzar (con «Calles que cruzan» prendido en [look]); null = ninguna. */
     crossStreets: CrossStreetSource? = null,
+    /** Dibujar el crédito en su esquina; false cuando quien lo contiene ya lo pone aparte (la guía, en el hueco de la llegada). */
+    credits: Boolean = true,
 ) {
     // La ruta en coordenadas del mundo (zoom 0), una vez: cada cuadro solo la multiplica por su zoom.
     val routeWorld = remember(route) {
@@ -936,10 +938,18 @@ fun MapCanvas(
                 }
             },
         ) { underArrow() }
-        val credits = if (short) store.source.attributionShort else store.source.attribution
         // El crédito siempre abajo a la izquierda de la pantalla, a pesar del hueco y de lo que haya encima.
-        Attribution(credits, Modifier.align(Alignment.BottomStart).onSizeChanged { creditsHeight = it.height })
+        if (credits) {
+            val text = if (short) store.source.attributionShort else store.source.attribution
+            Attribution(text, Modifier.align(Alignment.BottomStart).onSizeChanged { creditsHeight = it.height })
+        }
     }
+}
+
+/** Los créditos del mapa en su pastilla (lo piden sus licencias); tocarlos abre su página. [short] = versión corta. */
+@Composable
+fun MapAttribution(short: Boolean, modifier: Modifier = Modifier) {
+    Attribution(if (short) MAP_ATTRIBUTION_SHORT else MAP_ATTRIBUTION, modifier)
 }
 
 /**

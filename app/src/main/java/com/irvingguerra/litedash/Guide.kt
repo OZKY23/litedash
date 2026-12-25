@@ -84,6 +84,7 @@ import com.irvingguerra.litedash.feature.map.LANE_NEAR_M
 import com.irvingguerra.litedash.feature.map.LaneTurn
 import com.irvingguerra.litedash.feature.map.Maneuver
 import com.irvingguerra.litedash.feature.map.ManeuverType
+import com.irvingguerra.litedash.feature.map.MapAttribution
 import com.irvingguerra.litedash.feature.map.MapCamera
 import com.irvingguerra.litedash.feature.map.MapCanvas
 import com.irvingguerra.litedash.feature.map.MapLook
@@ -93,6 +94,7 @@ import com.irvingguerra.litedash.feature.map.MapZoom
 import com.irvingguerra.litedash.feature.map.PackError
 import com.irvingguerra.litedash.feature.map.ROUTE_BLUE
 import com.irvingguerra.litedash.feature.map.Route
+import com.irvingguerra.litedash.feature.map.SHORT_ATTRIBUTION
 import com.irvingguerra.litedash.feature.map.SearchHit
 import com.irvingguerra.litedash.feature.map.markerWidthDp
 import com.irvingguerra.litedash.feature.map.rememberMapCamera
@@ -179,6 +181,8 @@ internal fun GuideView(
     var topH by remember { mutableIntStateOf(0) }
     var bottomH by remember { mutableIntStateOf(0) }
     var sideW by remember { mutableIntStateOf(0) }
+    // Lo alto del crédito del mapa (abajo a la izquierda, en el hueco entre la llegada y el borde de abajo).
+    var creditH by remember { mutableIntStateOf(0) }
     // Todo va sobre el mapa (un relleno propio): sin la sombra del vidrio.
     OnSolid { BoxWithConstraints(modifier.clipToBounds()) {
         val density = LocalDensity.current
@@ -195,16 +199,16 @@ internal fun GuideView(
         val topPx = if (stacked) topH else 0
         val bottomPx = if (cards && size != GuideSize.SMALL) bottomH else 0
         // En el widget y en el mapa en grande la fila de abajo es de la llegada: el mapa termina arriba de ella,
-        // sin pintar ahí debajo (el crédito queda arriba de la tarjeta, no tapado por ella).
+        // sin pintar ahí debajo; el crédito va en el hueco entre la llegada y el borde de abajo.
         val clearBottom = cards && size != GuideSize.SMALL
         val mapModifier = Modifier.fillMaxSize().then(
             if (clearBottom) Modifier.padding(bottom = with(density) { bottomH.toDp() }) else Modifier,
         )
         val mapBottomPx = if (clearBottom) 0 else bottomPx
-        if (carView) CarView(d, session, mapModifier, topPx = topH, bottomPx = mapBottomPx, active = moving, onTap = onTap)
+        if (carView) CarView(d, session, mapModifier, topPx = topH, bottomPx = mapBottomPx, active = moving, onTap = onTap, credits = !clearBottom)
         else ArrowView(
             d, session, tileId, camera, mapModifier, topPx = topPx, bottomPx = mapBottomPx, active = moving,
-            interactive = cards && size != GuideSize.SMALL, onTap = onTap,
+            interactive = cards && size != GuideSize.SMALL, onTap = onTap, credits = !clearBottom,
         )
         if (!cards) return@BoxWithConstraints
         if (size == GuideSize.SMALL) {
@@ -259,10 +263,16 @@ internal fun GuideView(
                 )
             }
         }
+        val bottomPad = if (clearBottom) with(density) { creditH.toDp() } + gap else gap
         ArrivalCard(
             d, session, compact, progress = big, onEnd = if (controls) endGuide else null,
-            modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(gap)
-                .onSizeChanged { bottomH = it.height + with(density) { gap.roundToPx() } },
+            modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth()
+                .padding(start = gap, end = gap, top = gap, bottom = bottomPad)
+                .onSizeChanged { bottomH = it.height + with(density) { bottomPad.roundToPx() } },
+        )
+        if (clearBottom) MapAttribution(
+            short = maxWidth < SHORT_ATTRIBUTION,
+            modifier = Modifier.align(Alignment.BottomStart).onSizeChanged { creditH = it.height },
         )
         // El límite de la calle y lo que viene en el camino, arriba de la llegada.
         val sign = if (compact) LIMIT_SIGN_SMALL else LIMIT_SIGN
@@ -300,7 +310,7 @@ internal val endGuide: () -> Unit = { Driving.session = null }
 @Composable
 private fun ArrowView(
     d: Dependencies, session: DriveSession, tileId: String?, camera: MapCamera, modifier: Modifier, topPx: Int, bottomPx: Int,
-    active: Boolean, interactive: Boolean, onTap: (() -> Unit)?,
+    active: Boolean, interactive: Boolean, onTap: (() -> Unit)?, credits: Boolean = true,
 ) {
     val c = LocalColors.current
     val heading = !d.prefs.guideMapNorth && !session.overview
@@ -335,6 +345,7 @@ private fun ArrowView(
             turnAhead = onRoute && turnAhead(session.route, s),
             route = session.route.points, routeDone = s?.let { it.point + it.fraction } ?: 0f,
             focus = view, marker = marker, roadMarks = rememberMapCameras(d), crossStreets = rememberCrossStreets(look),
+            credits = credits,
         )
     }
 }
@@ -365,7 +376,7 @@ internal fun youBearing(d: Dependencies, session: DriveSession, s: GuidanceState
  * ([bottomPx]) y a la derecha de la velocidad. Con [active] = false se queda quieta.
  */
 @Composable
-private fun CarView(d: Dependencies, session: DriveSession, modifier: Modifier, topPx: Int, bottomPx: Int, active: Boolean, onTap: (() -> Unit)?) {
+private fun CarView(d: Dependencies, session: DriveSession, modifier: Modifier, topPx: Int, bottomPx: Int, active: Boolean, onTap: (() -> Unit)?, credits: Boolean = true) {
     val c = LocalColors.current
     val context = LocalContext.current
     val packs = remember(context) { MapPacks.get(context) }
@@ -421,7 +432,7 @@ private fun CarView(d: Dependencies, session: DriveSession, modifier: Modifier, 
                 youBearing(d, session, s), kmh, look, Modifier.fillMaxSize(), camera, steadyHeading = !onRoute,
                 navigating = true, interactive = false, marker = marker, active = active,
                 route = session.route.points, routeDone = s?.let { it.point + it.fraction } ?: 0f, routeWidth = carDp.dp, lanes = lanes,
-                focus = guideFocus(0, bottomPx, constraints.maxHeight),
+                focus = guideFocus(0, bottomPx, constraints.maxHeight), credits = credits,
             )
         }
         // La velocidad, grande, a la izquierda debajo de la vuelta; sin dato, una raya (no «0»: parecería que vas parado).
