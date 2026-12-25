@@ -194,15 +194,10 @@ internal fun GuideView(
         val stacked = cards && guideStacked(size, maxWidth.value, side.value, gap.value)
         val topPx = if (stacked) topH else 0
         val bottomPx = if (cards && size != GuideSize.SMALL) bottomH else 0
-        // El crédito del mapa va en su capa, en el hueco de abajo de la llegada; no mueve ni el mapa ni las tarjetas.
-        val creditInGap = cards && size != GuideSize.SMALL
-        if (carView) CarView(
-            d, session, Modifier.fillMaxSize(), topPx = topH, bottomPx = bottomPx, active = moving, onTap = onTap,
-            creditsAtBottomCenter = creditInGap,
-        )
+        if (carView) CarView(d, session, Modifier.fillMaxSize(), topPx = topH, bottomPx = bottomPx, active = moving, onTap = onTap)
         else ArrowView(
             d, session, tileId, camera, Modifier.fillMaxSize(), topPx = topPx, bottomPx = bottomPx, active = moving,
-            interactive = cards && size != GuideSize.SMALL, onTap = onTap, creditsAtBottomCenter = creditInGap,
+            interactive = cards && size != GuideSize.SMALL, onTap = onTap,
         )
         if (!cards) return@BoxWithConstraints
         if (size == GuideSize.SMALL) {
@@ -303,7 +298,7 @@ internal val endGuide: () -> Unit = { Driving.session = null }
 @Composable
 private fun ArrowView(
     d: Dependencies, session: DriveSession, tileId: String?, camera: MapCamera, modifier: Modifier, topPx: Int, bottomPx: Int,
-    active: Boolean, interactive: Boolean, onTap: (() -> Unit)?, creditsAtBottomCenter: Boolean = false,
+    active: Boolean, interactive: Boolean, onTap: (() -> Unit)?,
 ) {
     val c = LocalColors.current
     val heading = !d.prefs.guideMapNorth && !session.overview
@@ -338,7 +333,6 @@ private fun ArrowView(
             turnAhead = onRoute && turnAhead(session.route, s),
             route = session.route.points, routeDone = s?.let { it.point + it.fraction } ?: 0f,
             focus = view, marker = marker, roadMarks = rememberMapCameras(d), crossStreets = rememberCrossStreets(look),
-            creditsAtBottomCenter = creditsAtBottomCenter,
         )
     }
 }
@@ -369,10 +363,7 @@ internal fun youBearing(d: Dependencies, session: DriveSession, s: GuidanceState
  * ([bottomPx]) y a la derecha de la velocidad. Con [active] = false se queda quieta.
  */
 @Composable
-private fun CarView(
-    d: Dependencies, session: DriveSession, modifier: Modifier, topPx: Int, bottomPx: Int, active: Boolean, onTap: (() -> Unit)?,
-    creditsAtBottomCenter: Boolean = false,
-) {
+private fun CarView(d: Dependencies, session: DriveSession, modifier: Modifier, topPx: Int, bottomPx: Int, active: Boolean, onTap: (() -> Unit)?) {
     val c = LocalColors.current
     val context = LocalContext.current
     val packs = remember(context) { MapPacks.get(context) }
@@ -428,7 +419,7 @@ private fun CarView(
                 youBearing(d, session, s), kmh, look, Modifier.fillMaxSize(), camera, steadyHeading = !onRoute,
                 navigating = true, interactive = false, marker = marker, active = active,
                 route = session.route.points, routeDone = s?.let { it.point + it.fraction } ?: 0f, routeWidth = carDp.dp, lanes = lanes,
-                focus = guideFocus(0, bottomPx, constraints.maxHeight), creditsAtBottomCenter = creditsAtBottomCenter,
+                focus = guideFocus(0, bottomPx, constraints.maxHeight),
             )
         }
         // La velocidad, grande, a la izquierda debajo de la vuelta; sin dato, una raya (no «0»: parecería que vas parado).

@@ -591,8 +591,6 @@ fun MapCanvas(
     roadMarks: RoadMarkSource? = null,
     /** De dónde salen las calles que vas a cruzar (con «Calles que cruzan» prendido en [look]); null = ninguna. */
     crossStreets: CrossStreetSource? = null,
-    /** El crédito va abajo al centro, en el hueco de la llegada (la guía); false = abajo a la izquierda. */
-    creditsAtBottomCenter: Boolean = false,
 ) {
     // La ruta en coordenadas del mundo (zoom 0), una vez: cada cuadro solo la multiplica por su zoom.
     val routeWorld = remember(route) {
@@ -939,10 +937,8 @@ fun MapCanvas(
             },
         ) { underArrow() }
         val credits = if (short) store.source.attributionShort else store.source.attribution
-        // El crédito va en su propia capa, aparte del mapa y de las tarjetas: abajo al centro en el hueco de la llegada
-        // o abajo a la izquierda, siempre fijo y sin moverse con el hueco ni con lo que haya encima.
-        if (creditsAtBottomCenter) Attribution(credits, Modifier.align(Alignment.BottomCenter))
-        else Attribution(credits, Modifier.align(Alignment.BottomStart).onSizeChanged { creditsHeight = it.height })
+        // El crédito va en su propia capa, siempre abajo al centro y fijo, aparte del mapa y de las tarjetas.
+        Attribution(credits, Modifier.align(Alignment.BottomCenter).onSizeChanged { creditsHeight = it.height })
     }
 }
 
@@ -1134,7 +1130,7 @@ private fun Attribution(text: String, modifier: Modifier) {
     val uri = LocalUriHandler.current
     Label(
         text,
-        Typography.small.copy(fontSize = 7.sp, lineHeight = 8.sp),
+        Typography.small.copy(fontSize = 6.sp, lineHeight = 7.sp),
         c.text,
         // En mapas chicos baja a otra línea: las licencias piden que se lea completo (sin "…").
         maxLines = 2,
