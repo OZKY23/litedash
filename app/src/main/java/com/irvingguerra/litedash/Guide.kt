@@ -194,9 +194,9 @@ internal fun GuideView(
         val stacked = cards && guideStacked(size, maxWidth.value, side.value, gap.value)
         val topPx = if (stacked) topH else 0
         val bottomPx = if (cards && size != GuideSize.SMALL) bottomH else 0
-        // En el widget (no en el mapa en grande) la fila de abajo es de la llegada: el mapa termina arriba de ella,
+        // En el widget y en el mapa en grande la fila de abajo es de la llegada: el mapa termina arriba de ella,
         // sin pintar ahí debajo (el crédito queda arriba de la tarjeta, no tapado por ella).
-        val clearBottom = cards && size != GuideSize.SMALL && size != GuideSize.FULL
+        val clearBottom = cards && size != GuideSize.SMALL
         val mapModifier = Modifier.fillMaxSize().then(
             if (clearBottom) Modifier.padding(bottom = with(density) { bottomH.toDp() }) else Modifier,
         )
