@@ -1134,7 +1134,7 @@ private fun Attribution(text: String, modifier: Modifier) {
     val uri = LocalUriHandler.current
     Label(
         text,
-        Typography.small.copy(fontSize = 8.sp, lineHeight = 9.sp),
+        Typography.small.copy(fontSize = 7.sp, lineHeight = 8.sp),
         c.text,
         // En mapas chicos baja a otra línea: las licencias piden que se lea completo (sin "…").
         maxLines = 2,
